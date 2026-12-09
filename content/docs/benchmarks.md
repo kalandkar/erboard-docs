@@ -106,23 +106,18 @@ Measured on a single baseline provider (`Google Vertex AI` · `gemini-3.5-flash-
     <line x1="195" y1="30" x2="195" y2="200" stroke="currentColor" stroke-opacity="0.2" stroke-width="1"/>
     <line x1="325" y1="30" x2="325" y2="200" stroke="currentColor" stroke-opacity="0.1" stroke-dasharray="3 3"/>
     <line x1="455" y1="30" x2="455" y2="200" stroke="currentColor" stroke-opacity="0.1" stroke-dasharray="3 3"/>
-
     <text x="0" y="59" fill="currentColor" font-size="12.5" font-weight="600">profile:security (2 agents)</text>
     <rect x="195" y="44" width="24.2" height="22" rx="4" fill="#0ea5e9"/>
     <text x="228" y="59" fill="currentColor" font-size="12" opacity="0.88">150.5k tok · 84.5s · $0.0504</text>
-
     <text x="0" y="97" fill="currentColor" font-size="12.5" font-weight="700">profile:auto (15 agents) ★</text>
     <rect x="195" y="82" width="156.8" height="22" rx="4" fill="#10b981"/>
     <text x="360" y="97" fill="currentColor" font-size="12" font-weight="600">974.8k tok · 62.3s · $0.3124 (-40%)</text>
-
     <text x="0" y="135" fill="currentColor" font-size="12.5" font-weight="600">profile:full (24 agents)</text>
     <rect x="195" y="120" width="260" height="22" rx="4" fill="#6366f1"/>
     <text x="464" y="135" fill="currentColor" font-size="12" opacity="0.88">1.62M tok · 112.1s · $0.5180</text>
-
     <text x="0" y="173" fill="currentColor" font-size="12.5" font-weight="600">hiring-signals (1 pass)</text>
     <rect x="195" y="158" width="156.9" height="22" rx="4" fill="#8b5cf6"/>
     <text x="360" y="173" fill="currentColor" font-size="12" opacity="0.88">975.0k tok · 69.1s · 100% repo (1x)</text>
-
     <text x="195" y="213" fill="currentColor" opacity="0.55" font-size="10.5">0</text>
     <text x="312" y="213" fill="currentColor" opacity="0.55" font-size="10.5">800k</text>
     <text x="440" y="213" fill="currentColor" opacity="0.55" font-size="10.5">1.62M</text>
@@ -185,44 +180,34 @@ To isolate model capability from hardware variance, all 8 self-hosted models ran
     <text x="0" y="20" fill="currentColor" opacity="0.65" font-size="11.5" font-weight="600">Self-Hosted Model</text>
     <text x="195" y="20" fill="currentColor" opacity="0.65" font-size="11.5" font-weight="600">Planted Recall (n=3)</text>
     <text x="448" y="20" fill="currentColor" opacity="0.65" font-size="11.5" font-weight="600">Recall · Med. Latency · Findings (PI/CC)</text>
-
     <line x1="195" y1="30" x2="195" y2="300" stroke="currentColor" stroke-opacity="0.2" stroke-width="1"/>
     <line x1="291" y1="30" x2="291" y2="300" stroke="currentColor" stroke-opacity="0.1" stroke-dasharray="3 3"/>
     <line x1="387" y1="30" x2="387" y2="300" stroke="currentColor" stroke-opacity="0.1" stroke-dasharray="3 3"/>
     <line x1="435" y1="30" x2="435" y2="300" stroke="currentColor" stroke-opacity="0.15" stroke-dasharray="3 3"/>
-
     <text x="0" y="58" fill="currentColor" font-size="12.5" font-weight="600">qwen3-coder:30b (MoE)</text>
-    <rect x="195" y="44" width="240" height="20" rx="4" fill="#10b981"/>
+    <rect x="195" y="44" width="240" height="20" rx="4" fill="#0ea5e9"/>
     <text x="448" y="58" fill="currentColor" font-size="12" opacity="0.88">100% · 477.5s · 60 / 29</text>
-
     <text x="0" y="90" fill="currentColor" font-size="12.5" font-weight="700">gemma4:26b (MoE) ★</text>
-    <rect x="195" y="76" width="240" height="20" rx="4" fill="#0ea5e9"/>
+    <rect x="195" y="76" width="240" height="20" rx="4" fill="#10b981"/>
     <text x="448" y="90" fill="currentColor" font-size="12" font-weight="600">100% · 210.2s · 35 / 13 (Best L4)</text>
-
     <text x="0" y="122" fill="currentColor" font-size="12.5" font-weight="600">qwen3.5:9b (Dense)</text>
     <rect x="195" y="108" width="192" height="20" rx="4" fill="#38bdf8"/>
     <text x="448" y="122" fill="currentColor" font-size="12" opacity="0.88">80% · 443.2s · 30 / 11</text>
-
     <text x="0" y="154" fill="currentColor" font-size="12.5" font-weight="600">qwen2.5-coder:7b</text>
     <rect x="195" y="140" width="192" height="20" rx="4" fill="#38bdf8"/>
     <text x="448" y="154" fill="currentColor" font-size="12" opacity="0.88">80% · 463.6s · 51 / 28</text>
-
     <text x="0" y="186" fill="currentColor" font-size="12.5" font-weight="600">qwen3.5:4b (Dense)</text>
-    <rect x="195" y="172" width="224" height="20" rx="4" fill="#6366f1"/>
+    <rect x="195" y="172" width="224" height="20" rx="4" fill="#38bdf8"/>
     <text x="448" y="186" fill="currentColor" font-size="12" opacity="0.88">80–100% · 352.9s · 38 / 32</text>
-
     <text x="0" y="218" fill="currentColor" font-size="12.5" font-weight="600">qwen2.5-coder:3b</text>
     <rect x="195" y="204" width="96" height="20" rx="4" fill="#f59e0b"/>
     <text x="448" y="218" fill="currentColor" font-size="12" opacity="0.88">40% (1 timeout) · 0–9 false claims</text>
-
     <text x="0" y="250" fill="currentColor" font-size="12.5" font-weight="600">qwen2.5-coder:1.5b</text>
     <rect x="195" y="236" width="48" height="20" rx="4" fill="#f97316"/>
     <text x="448" y="250" fill="currentColor" font-size="12" opacity="0.88">20% · 156.6s · 16 / 12</text>
-
     <text x="0" y="282" fill="currentColor" font-size="12.5" font-weight="600">qwen2.5-coder:0.5b</text>
     <rect x="195" y="268" width="6" height="20" rx="2" fill="#ef4444"/>
     <text x="448" y="282" fill="#ef4444" font-size="12" font-weight="600">TIMEOUT (&gt;900s, uncapped loop)</text>
-
     <text x="195" y="316" fill="currentColor" opacity="0.55" font-size="10.5">0%</text>
     <text x="282" y="316" fill="currentColor" opacity="0.55" font-size="10.5">40%</text>
     <text x="378" y="316" fill="currentColor" opacity="0.55" font-size="10.5">80%</text>
@@ -263,7 +248,7 @@ ERBoard avoids heavyweight agent middleware (LangChain, LangGraph, CrewAI), keep
 ### Architectural Trade-Offs
 
 - **Bounded evidence slicing vs. open-ended agentic tool loops:** Specialists receive deterministic `12–24` file slices (`EvidenceSelector`) instead of running unbounded shell/file-read loops. This keeps token spend and latency predictable (`~$0.31` on a `366`-file repo), at the tradeoff that a bug sitting inside an unselected obscure file may not be seen in a single pass.
-- **Sequential topological DAG vs. parallel burst calls:** Agents run sequentially after `repository-analyst`, trading slightly higher wall-clock latency for zero burst `HTTP 429` rate-limit storms on free tiers, clean incremental checkpoints (`--resume`), and `<= 150 MB` Peak RSS.
+- **Sequential topological DAG vs. parallel burst calls:** Agents run sequentially after `repository-analyst`, trading slightly higher wall-clock latency for zero burst `HTTP 429` rate-limit storms on free tiers, clean incremental checkpoints (automatic resume / `--fresh`), and `<= 150 MB` Peak RSS.
 - **Client RSS vs. local VRAM:** Peak RSS measures only the `erboard` Python process (`~82–150 MB`); when running local `--ollama`, model weights and KV cache reside in the separate Ollama server process and GPU VRAM.
 
 ## Self-Audit Performance & Precision on `erboard` (`--profile auto`)

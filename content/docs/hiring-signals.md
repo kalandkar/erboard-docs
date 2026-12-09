@@ -20,8 +20,8 @@ erboard review ./candidate-submission --ollama --model "qwen3.5:9b" --hiring-sig
    - Walks 100% of source files while honoring `.gitignore`/`.erboardignore` exclusions, skipping binaries and noise directories (`.git`, `node_modules`, `.venv`, `__pycache__`, `dist`, `build`, etc.), excluding sensitive credential files, and deterministically redacting inline secret literals locally (`<REDACTED_SECRET:...>`) before writing `context.md`.
    - Summarizes huge lockfiles (`uv.lock`, `package-lock.json`, `Cargo.lock`, `poetry.lock`, etc.) with metadata and a 30-line excerpt—proving lockfile discipline without burning token quotas.
    - Registers deterministic `ev-...` evidence IDs for every file so every signal cites verifiable source lines.
-2. **Boundary-Safe Token Chunking (`<= 175k` tokens)**:
-   - Estimates token counts and partitions the dump cleanly along file boundaries into chunks of at most **175,000 tokens** (splitting a single file into sub-parts only if that single file exceeds the chunk budget).
+2. **Boundary-Safe Token Chunking (`<= 120k` tokens)**:
+   - Estimates token counts and partitions the dump cleanly along file boundaries into chunks of at most **120,000 tokens** (splitting a single file into sub-parts only if that single file exceeds the chunk budget).
 3. **Unified 18-Dimension Pass with `AdaptiveRatePacer` (`1x` Token Cost)**:
    - A single `HiringSignalAgent` evaluates all **18 craft dimensions** per chunk sequentially, avoiding the `18x` token cost of running 18 separate agents over the entire codebase.
    - **Zero-Config Pacing**: Paid keys and local Ollama stream back-to-back with `0s` artificial delay; if HTTP `429` limits are hit on free tiers, `AdaptiveRatePacer` dynamically paces across a rolling 60-second window.

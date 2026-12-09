@@ -60,7 +60,16 @@ function extractHeadings(html: string): TocHeading[] {
     const level = Number(match[1]) as 2 | 3;
     const id = match[2];
     const text = match[3]
+      .replace(/<a[^>]*class="[^"]*heading-anchor[^"]*"[^>]*>[\s\S]*?<\/a>/g, "")
       .replace(/<[^>]+>/g, "")
+      .replace(/&#x([0-9a-fA-F]+);/g, (entity, hex: string) => {
+        const cp = Number.parseInt(hex, 16);
+        return cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : entity;
+      })
+      .replace(/&#(\d+);/g, (entity, dec: string) => {
+        const cp = Number.parseInt(dec, 10);
+        return cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : entity;
+      })
       .replace(/&amp;/g, "&")
       .replace(/&lt;/g, "<")
       .replace(/&gt;/g, ">")

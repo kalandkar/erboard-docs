@@ -17,7 +17,7 @@ ERBoard supports four provider layers out of the box—covering fast cloud defau
 
 ## Choosing the Right Model for Reviews
 
-Because ERBoard orchestrates up to **24 specialist agents** that emit strict **structured JSON schemas** across **50k–175k token** repository slices, model characteristics matter more than headline benchmarks:
+Because ERBoard orchestrates up to **24 specialist agents** that emit strict **structured JSON schemas** across **50k–120k token** repository slices, model characteristics matter more than headline benchmarks:
 
 1. **Native Structured JSON Output (`json_schema`)**: Prioritize models with native schema-guided output. ERBoard includes `<think>`-tag stripping, JSON auto-repair, and self-healing retries, but native schema adherence finishes faster with zero retry overhead.
 2. **Reasoning Models & Thinking Budgets**: Reasoning models excel at cross-file security and concurrency bugs, provided they leave enough time and output budget for the final JSON payload.
@@ -28,7 +28,7 @@ Because ERBoard orchestrates up to **24 specialist agents** that emit strict **s
    - **`4B–9B` Dense (Local Daily Driver)**: `qwen3.5:4b` (`6–8 GB` VRAM, `256K` context) hit `80–100%` recall on small fixtures; `qwen3.5:9b` (`8–12 GB` VRAM, `256K` context) maintains `0` false claims and completes full `366`-file self-audits offline.
    - **`24B–35B` Dense / Active MoE (Best Local & Cloud Efficiency)**: `gemma4:26b` (`3.8B` active MoE, `24 GB` VRAM) hit **100% recall** and **0 false claims** at `~2x` the speed of dense `9B`; `qwen3-coder:30b` (`3.3B` active MoE) also achieved `100%` recall with higher finding volume; `gemma4:31b-cloud`, `cohere/north-mini-code:free`, and `recursive/flint:free` bring this tier to cloud workflows.
    - **`70B+` & Frontier Models**: `llama3.3:70b`, `openai/gpt-6.2-sol`, and `anthropic/claude-sonnet-5.5` deliver deep precision for repeated pre-release audits, with `gemini-4-carbon` for one-off deep security passes and `--hiring-signals`.
-4. **Large Context Window (`>= 128k`) & High TPM Quota**: `repository-analyst` commonly sends **50k–80k input tokens**, and `--hiring-signals` processes up to **175k tokens per chunk**. Models capped at `32K` (e.g., `qwen2.5-coder:7b`) handle small fixtures cleanly but truncate large repositories.
+4. **Large Context Window (`>= 128k`) & High TPM Quota**: `repository-analyst` commonly sends **50k–80k input tokens**, and `--hiring-signals` processes up to **120k tokens per chunk**. Models capped at `32K` (e.g., `qwen2.5-coder:7b`) handle small fixtures cleanly but truncate large repositories.
 
 ### Recommended Models by Use Case
 

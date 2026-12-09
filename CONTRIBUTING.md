@@ -27,7 +27,7 @@ New pages or major new content sections count as feature requests. Once accepted
 Verify that the static export and Pagefind search index build cleanly:
 
 ```bash
-npm run build
+pnpm run build
 ```
 
 All contributions must be human-reviewed and accurate against the current ERBoard CLI behavior.

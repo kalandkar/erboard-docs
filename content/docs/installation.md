@@ -44,9 +44,9 @@ To pass options through the one-line installer:
 
 Supported installer flags:
 
-- `-InstallUv`: Automatically install `uv` if missing without prompting.
-- `-NoSetup`: Skip the interactive `erboard setup` credential wizard.
-- `-NoCompletion`: Skip shell autocompletion setup.
+- `-InstallUv`: Automatically install `uv` if missing without prompting (or set `$env:ERB_INSTALL_UV="1"`).
+- `-NoSetup`: Skip the interactive `erboard setup` credential wizard (or set `$env:ERB_NO_SETUP="1"`).
+- `-NoCompletion`: Skip shell autocompletion setup (or set `$env:ERB_NO_COMPLETION="1"`).
 - `-Help`: Show usage instructions.
 
 #### Windows Notes
@@ -107,7 +107,7 @@ erboard doctor
 ## Uninstallation
 
 > [!CAUTION]
-> Passing `--purge` (Linux/macOS) or `-Purge` (Windows) permanently deletes `~/.erboard`, removing all saved API keys, custom `agent_config.json` files, and historical review reports.
+> Passing `--purge` (Linux/macOS) or `-Purge` (Windows) permanently deletes `~/.erboard`, removing all saved API keys, custom `agent_config.json` files, diagnostic logs (`~/.erboard/logs/`), and historical review reports.
 
 ### Linux, macOS, or WSL
 
