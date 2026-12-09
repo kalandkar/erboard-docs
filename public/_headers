@@ -4,7 +4,23 @@
   Referrer-Policy: strict-origin-when-cross-origin
 
 /pagefind/*
-  Cache-Control: public, max-age=3600
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/pagefind/pagefind-entry.json
+  ! Cache-Control
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
+
+/pagefind/index/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+/pagefind/fragment/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+/pagefind/*.pf_meta
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
 
 /_next/static/*
   Cache-Control: public, max-age=31536000, immutable

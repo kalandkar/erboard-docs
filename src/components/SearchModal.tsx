@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search, FileText, Hash, X } from "lucide-react";
+import { Search, FileText, Hash, X, Loader2 } from "lucide-react";
 import { FLAT_NAV, slugToHref } from "@/lib/navigation";
 
 interface PagefindSubResult {
@@ -25,10 +25,27 @@ interface PagefindSearchHit {
   data: () => Promise<PagefindResultData>;
 }
 
-interface PagefindModule {
-  init?: () => Promise<void>;
-  search: (query: string) => Promise<{ results: PagefindSearchHit[] }>;
+interface PagefindSearchResponse {
+  results: PagefindSearchHit[];
 }
+
+interface PagefindInstance {
+  init?: () => Promise<void>;
+  preload?: (query: string, options?: Record<string, unknown>) => Promise<void>;
+  search: (query: string, options?: Record<string, unknown>) => Promise<PagefindSearchResponse>;
+  debouncedSearch?: (
+    query: string,
+    options?: Record<string, unknown>,
+    debounceTimeoutMs?: number
+  ) => Promise<PagefindSearchResponse | null>;
+  destroy?: () => Promise<void>;
+}
+
+interface PagefindModule extends PagefindInstance {
+  createInstance?: (options?: { noWorker?: boolean; basePath?: string }) => PagefindInstance;
+}
+
+export type PagefindStatus = "idle" | "loading" | "ready" | "fallback";
 
 interface DisplayHit {
   id: string;
@@ -37,6 +54,104 @@ interface DisplayHit {
   url: string;
   excerptHtml: string;
   breadcrumb: string;
+}
+
+const PAGEFIND_LOAD_TIMEOUT_MS = 7000;
+const PAGEFIND_SEARCH_TIMEOUT_MS = 7000;
+const SEARCH_DEBOUNCE_MS = 150;
+
+let cachedPagefind: PagefindInstance | null = null;
+let pagefindLoadPromise: Promise<PagefindInstance | null> | null = null;
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = window.setTimeout(() => {
+      reject(new Error(`${label} timed out after ${ms}ms`));
+    }, ms);
+    promise.then(
+      (value) => {
+        window.clearTimeout(timer);
+        resolve(value);
+      },
+      (err) => {
+        window.clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
+export function getCachedPagefind(): PagefindInstance | null {
+  return cachedPagefind;
+}
+
+/**
+ * Shared singleton loader for the static Pagefind Wasm runtime.
+ * Safe to call repeatedly from Navbar hover/idle prefetch and SearchModal open.
+ */
+export function loadPagefind(): Promise<PagefindInstance | null> {
+  if (typeof window === "undefined") {
+    return Promise.resolve(null);
+  }
+  if (cachedPagefind) {
+    return Promise.resolve(cachedPagefind);
+  }
+  if (pagefindLoadPromise) {
+    return pagefindLoadPromise;
+  }
+
+  pagefindLoadPromise = (async () => {
+    let instance: PagefindInstance | null = null;
+    try {
+      // Dynamic import bypasses webpack/Turbopack static analysis so `next build`
+      // succeeds cleanly before `npx pagefind --site out` generates `/pagefind/pagefind.js`.
+      const importer = new Function("p", "return import(p)") as (
+        p: string
+      ) => Promise<PagefindModule>;
+      const mod = await withTimeout(
+        importer("/pagefind/pagefind.js"),
+        PAGEFIND_LOAD_TIMEOUT_MS,
+        "Pagefind script load"
+      );
+
+      // Disable Pagefind's Web Worker (`pagefind-worker.js`, 42KB) via `noWorker: true`
+      // so cold loads avoid the 5s worker init timeout cliff and duplicate runtime fetch.
+      instance =
+        typeof mod.createInstance === "function"
+          ? mod.createInstance({ noWorker: true })
+          : mod;
+
+      if (instance.init) {
+        await withTimeout(
+          instance.init(),
+          PAGEFIND_LOAD_TIMEOUT_MS,
+          "Pagefind init"
+        );
+      }
+
+      // `init()` returns before `loadEntry`/`loadMeta`/`loadWasm` finish; `preload("")`
+      // awaits `getPtr()` so metadata + Wasm are genuinely ready (or fails fast in dev).
+      if (instance.preload) {
+        await withTimeout(
+          instance.preload(""),
+          PAGEFIND_LOAD_TIMEOUT_MS,
+          "Pagefind warmup"
+        );
+      }
+
+      cachedPagefind = instance;
+      return instance;
+    } catch {
+      if (instance?.destroy) {
+        instance.destroy().catch(() => {});
+      }
+      return null;
+    } finally {
+      pagefindLoadPromise = null;
+    }
+  })();
+
+  return pagefindLoadPromise;
 }
 
 function normalizeUrl(rawUrl: string): string {
@@ -57,57 +172,121 @@ function formatBreadcrumb(url: string): string {
     .join(" / ");
 }
 
+function mapPagefindResults(loaded: PagefindResultData[]): DisplayHit[] {
+  const items: DisplayHit[] = [];
+  for (const page of loaded) {
+    const subResults = page.sub_results ?? [];
+    if (subResults.length > 0) {
+      for (const sub of subResults.slice(0, 3)) {
+        const url = normalizeUrl(sub.url);
+        items.push({
+          id: `${url}::${sub.title}`,
+          kind: url.includes("#") ? "SECTION" : "PAGE",
+          title: sub.title || page.meta.title || "Documentation",
+          url,
+          excerptHtml: sub.excerpt,
+          breadcrumb: formatBreadcrumb(url),
+        });
+      }
+    } else {
+      const url = normalizeUrl(page.url);
+      items.push({
+        id: url,
+        kind: "PAGE",
+        title: page.meta.title || "Documentation",
+        url,
+        excerptHtml: page.excerpt,
+        breadcrumb: formatBreadcrumb(url),
+      });
+    }
+  }
+  return items.slice(0, 12);
+}
+
+function buildFallbackHits(trimmed: string): DisplayHit[] {
+  const lower = trimmed.toLowerCase();
+  return FLAT_NAV.filter(
+    (item) =>
+      item.title.toLowerCase().includes(lower) ||
+      item.description.toLowerCase().includes(lower) ||
+      item.slug.toLowerCase().includes(lower)
+  ).map((item) => {
+    const url = slugToHref(item.slug);
+    return {
+      id: url,
+      kind: "PAGE",
+      title: item.title,
+      url,
+      excerptHtml: item.description,
+      breadcrumb: formatBreadcrumb(url),
+    };
+  });
+}
+
 export function SearchModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
-  const pagefindRef = useRef<PagefindModule | null>(null);
+  const requestIdRef = useRef(0);
+  const skipInitialEmptyUrlSyncRef = useRef(false);
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<DisplayHit[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [usingFallback, setUsingFallback] = useState(false);
+  const [pagefindStatus, setPagefindStatus] = useState<PagefindStatus>(() =>
+    getCachedPagefind() ? "ready" : "idle"
+  );
+  const [retryNonce, setRetryNonce] = useState(0);
 
-  // Sync initial ?s= parameter when modal opens
+  // Sync initial ?s= parameter when modal opens and reset stale loading state on close
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      requestIdRef.current += 1;
+      setLoading(false);
+      skipInitialEmptyUrlSyncRef.current = false;
+      return;
+    }
+
     const params = new URLSearchParams(window.location.search);
     const initial = params.get("s") ?? "";
-    if (initial && !query) {
+    if (initial) {
+      skipInitialEmptyUrlSyncRef.current = true;
       setQuery(initial);
     }
+
     const timer = window.setTimeout(() => inputRef.current?.focus(), 20);
     return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  // Lazily load static Pagefind Wasm runtime from /pagefind/pagefind.js
+  // Ensure the shared Pagefind singleton is loaded when the modal opens or retries
   useEffect(() => {
-    if (!open || pagefindRef.current) return;
+    if (!open) return;
+
+    const cached = getCachedPagefind();
+    if (cached) {
+      setPagefindStatus("ready");
+      return;
+    }
+
     let cancelled = false;
-    (async () => {
-      try {
-        // Dynamic import bypasses webpack/Turbopack static analysis so `next build`
-        // succeeds cleanly before `npx pagefind --site out` generates `/pagefind/pagefind.js`.
-        const importer = new Function("p", "return import(p)");
-        const mod = (await importer("/pagefind/pagefind.js")) as PagefindModule;
-        if (mod.init) await mod.init();
-        if (!cancelled) {
-          pagefindRef.current = mod;
-          setUsingFallback(false);
-        }
-      } catch {
-        // In `next dev` before running `npm run build:search-dev`, fall back cleanly to nav metadata
-        if (!cancelled) setUsingFallback(true);
-      }
-    })();
+    setPagefindStatus("loading");
+    void loadPagefind().then((instance) => {
+      if (cancelled) return;
+      setPagefindStatus(instance ? "ready" : "fallback");
+    });
+
     return () => {
       cancelled = true;
     };
-  }, [open]);
+  }, [open, retryNonce]);
 
   // Sync URL query param (?s=...) via History API without reloading (Ghostty pattern)
   useEffect(() => {
     if (!open) return;
+    if (!query.trim() && skipInitialEmptyUrlSyncRef.current) {
+      return;
+    }
+    skipInitialEmptyUrlSyncRef.current = false;
+
     const url = new URL(window.location.href);
     if (query.trim()) {
       url.searchParams.set("s", query.trim());
@@ -117,94 +296,99 @@ export function SearchModal({ open, onClose }: { open: boolean; onClose: () => v
     window.history.replaceState({}, "", url.toString());
   }, [query, open]);
 
-  // Execute search on query change
+  // Execute search on query or Pagefind readiness change
   useEffect(() => {
     if (!open) return;
     const trimmed = query.trim();
     if (!trimmed) {
+      requestIdRef.current += 1;
       setHits([]);
       setActiveIndex(0);
+      setLoading(false);
       return;
     }
 
+    if (pagefindStatus === "idle" || pagefindStatus === "loading") {
+      setLoading(true);
+      return;
+    }
+
+    const myRequestId = ++requestIdRef.current;
     let cancelled = false;
+    let fallbackTimer: number | undefined;
+    const isStale = () => cancelled || myRequestId !== requestIdRef.current;
+
     setLoading(true);
 
-    const run = async () => {
-      if (pagefindRef.current) {
-        try {
-          const res = await pagefindRef.current.search(trimmed);
-          const loaded = await Promise.all(res.results.slice(0, 8).map((r) => r.data()));
-          if (cancelled) return;
+    const runPagefindSearch = async (instance: PagefindInstance) => {
+      try {
+        let res: PagefindSearchResponse | null = null;
 
-          const items: DisplayHit[] = [];
-          for (const page of loaded) {
-            const subResults = page.sub_results ?? [];
-            if (subResults.length > 0) {
-              for (const sub of subResults.slice(0, 3)) {
-                const url = normalizeUrl(sub.url);
-                items.push({
-                  id: `${url}::${sub.title}`,
-                  kind: url.includes("#") ? "SECTION" : "PAGE",
-                  title: sub.title || page.meta.title || "Documentation",
-                  url,
-                  excerptHtml: sub.excerpt,
-                  breadcrumb: formatBreadcrumb(url),
-                });
-              }
-            } else {
-              const url = normalizeUrl(page.url);
-              items.push({
-                id: url,
-                kind: "PAGE",
-                title: page.meta.title || "Documentation",
-                url,
-                excerptHtml: page.excerpt,
-                breadcrumb: formatBreadcrumb(url),
-              });
-            }
+        if (typeof instance.debouncedSearch === "function") {
+          res = await withTimeout(
+            instance.debouncedSearch(trimmed, {}, SEARCH_DEBOUNCE_MS),
+            PAGEFIND_SEARCH_TIMEOUT_MS,
+            "Pagefind debouncedSearch"
+          );
+          if (isStale() || res === null) {
+            return;
           }
-          setHits(items.slice(0, 12));
-          setActiveIndex(0);
-          setLoading(false);
-          return;
-        } catch {
-          // Fall through to metadata fallback
+        } else {
+          if (typeof instance.preload === "function") {
+            void instance.preload(trimmed, {}).catch(() => {});
+          }
+          await new Promise<void>((resolve) => {
+            fallbackTimer = window.setTimeout(resolve, SEARCH_DEBOUNCE_MS);
+          });
+          if (isStale()) return;
+
+          res = await withTimeout(
+            instance.search(trimmed),
+            PAGEFIND_SEARCH_TIMEOUT_MS,
+            "Pagefind search"
+          );
+          if (isStale()) return;
         }
-      }
 
-      // Lightweight local fallback when running `next dev` without a built Pagefind index
-      const lower = trimmed.toLowerCase();
-      const fallbackHits: DisplayHit[] = FLAT_NAV.filter(
-        (item) =>
-          item.title.toLowerCase().includes(lower) ||
-          item.description.toLowerCase().includes(lower) ||
-          item.slug.toLowerCase().includes(lower)
-      ).map((item) => {
-        const url = slugToHref(item.slug);
-        return {
-          id: url,
-          kind: "PAGE",
-          title: item.title,
-          url,
-          excerptHtml: item.description,
-          breadcrumb: formatBreadcrumb(url),
-        };
-      });
+        const loaded = await withTimeout(
+          Promise.all(res.results.slice(0, 8).map((r) => r.data())),
+          PAGEFIND_SEARCH_TIMEOUT_MS,
+          "Pagefind fragment load"
+        );
+        if (isStale()) return;
 
-      if (!cancelled) {
-        setHits(fallbackHits);
+        setHits(mapPagefindResults(loaded));
         setActiveIndex(0);
         setLoading(false);
+      } catch {
+        if (isStale()) return;
+        setHits(buildFallbackHits(trimmed));
+        setActiveIndex(0);
+        setLoading(false);
+        setPagefindStatus("fallback");
       }
     };
 
-    const debounce = window.setTimeout(run, 80);
+    const cached = pagefindStatus === "ready" ? getCachedPagefind() : null;
+    if (cached) {
+      void runPagefindSearch(cached);
+    } else {
+      setHits(buildFallbackHits(trimmed));
+      setActiveIndex(0);
+      setLoading(false);
+    }
+
     return () => {
       cancelled = true;
-      window.clearTimeout(debounce);
+      if (fallbackTimer !== undefined) {
+        window.clearTimeout(fallbackTimer);
+      }
     };
-  }, [query, open]);
+  }, [query, open, pagefindStatus, retryNonce]);
+
+  const retryPagefind = () => {
+    setRetryNonce((n) => n + 1);
+  };
 
   const closeAndClearUrl = () => {
     const url = new URL(window.location.href);
@@ -242,6 +426,8 @@ export function SearchModal({ open, onClose }: { open: boolean; onClose: () => v
 
   if (!open) return null;
 
+  const trimmedQuery = query.trim();
+
   return (
     <div
       data-pagefind-ignore
@@ -262,6 +448,12 @@ export function SearchModal({ open, onClose }: { open: boolean; onClose: () => v
             placeholder="Search docs, CLI flags, providers, agents..."
             className="w-full bg-transparent text-sm text-slate-900 placeholder-slate-400 outline-none dark:text-slate-100"
           />
+          {loading && trimmedQuery && (
+            <Loader2
+              className="h-4 w-4 shrink-0 animate-spin text-sky-500"
+              aria-label="Searching"
+            />
+          )}
           {query && (
             <button
               type="button"
@@ -281,7 +473,7 @@ export function SearchModal({ open, onClose }: { open: boolean; onClose: () => v
         </div>
 
         <div className="max-h-[65vh] overflow-y-auto p-2">
-          {!query.trim() ? (
+          {!trimmedQuery ? (
             <div className="p-3">
               <p className="mb-2 px-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Quick Links
@@ -310,16 +502,23 @@ export function SearchModal({ open, onClose }: { open: boolean; onClose: () => v
                 })}
               </div>
             </div>
-          ) : loading ? (
+          ) : hits.length === 0 && loading ? (
             <div className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
               Searching static index...
             </div>
           ) : hits.length === 0 ? (
             <div className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
-              No results for <span className="font-semibold text-slate-800 dark:text-slate-200">&ldquo;{query}&rdquo;</span>
+              No results for{" "}
+              <span className="font-semibold text-slate-800 dark:text-slate-200">
+                &ldquo;{query}&rdquo;
+              </span>
             </div>
           ) : (
-            <ul className="space-y-1">
+            <ul
+              className={`space-y-1 transition-opacity duration-150 ${
+                loading ? "opacity-60" : "opacity-100"
+              }`}
+            >
               {hits.map((hit, idx) => {
                 const active = idx === activeIndex;
                 return (
@@ -369,10 +568,23 @@ export function SearchModal({ open, onClose }: { open: boolean; onClose: () => v
         </div>
 
         <div className="flex items-center justify-between border-t border-slate-200 px-4 py-2 text-[11px] text-slate-500 dark:border-slate-800 dark:text-slate-400">
-          <span>
-            {usingFallback
-              ? "Dev fallback mode · run npm run build for full Pagefind Wasm search"
-              : "Powered by Pagefind WebAssembly · 100% static client-side search"}
+          <span className="flex items-center gap-2">
+            {pagefindStatus === "fallback" ? (
+              <>
+                <span>Quick nav fallback · Full search index unavailable</span>
+                <button
+                  type="button"
+                  onClick={retryPagefind}
+                  className="font-medium text-sky-600 hover:underline dark:text-sky-400"
+                >
+                  Retry
+                </button>
+              </>
+            ) : pagefindStatus === "loading" ? (
+              "Loading Pagefind WebAssembly index..."
+            ) : (
+              "Powered by Pagefind WebAssembly · 100% static client-side search"
+            )}
           </span>
           <span className="hidden sm:inline">↑↓ Navigate · ↵ Open · Esc Close</span>
         </div>

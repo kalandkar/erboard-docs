@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Search, Github, Sun, Moon, Menu, X } from "lucide-react";
-import { SearchModal } from "./SearchModal";
+import { SearchModal, loadPagefind } from "./SearchModal";
 import { DOCS_NAV, slugToHref } from "@/lib/navigation";
 
 export function Navbar() {
@@ -38,6 +38,27 @@ export function Navbar() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  // Warm Pagefind runtime and Wasm metadata during idle time after hydration
+  useEffect(() => {
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof win.requestIdleCallback === "function") {
+      const id = win.requestIdleCallback(
+        () => {
+          void loadPagefind();
+        },
+        { timeout: 2500 }
+      );
+      return () => win.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(() => {
+      void loadPagefind();
+    }, 1500);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const toggleTheme = () => {
@@ -112,6 +133,8 @@ export function Navbar() {
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
+              onMouseEnter={() => void loadPagefind()}
+              onFocus={() => void loadPagefind()}
               className="flex items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm text-slate-500 transition hover:border-sky-400/60 hover:text-slate-700 dark:border-slate-700/80 dark:bg-slate-900/90 dark:text-slate-400 dark:hover:border-sky-500/60 dark:hover:text-slate-200"
               aria-label="Search documentation"
             >
