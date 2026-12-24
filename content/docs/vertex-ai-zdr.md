@@ -50,3 +50,8 @@ Ensure features such as Google Search grounding, explicit context caching, Live 
 ## 5. Verify and Document for Audits
 
 Record your `cacheConfig` verification output, logging exclusions, explicit regional endpoint, and any GCP exemption approvals as part of your internal compliance documentation.
+
+> [!NOTE]
+> **Operational Notes:**
+> 1. `erboard models --refresh --vertex-ai` uses the global `aiplatform.googleapis.com` endpoint by default and sends `x-goog-user-project` (resolved from `ERB_VERTEX_PROJECT`, `GOOGLE_CLOUD_PROJECT`, or ADC) for reliable publisher model discovery.
+> 2. If a gated or preview model returns a billing- or region-eligibility `403`, ERBoard classifies it separately from missing IAM roles and suggests switching to a generally available Vertex model (such as `gemini-3.5-flash-lite`, `gemini-3.8-flash`, or `gemini-4-hydrogen`) rather than modifying IAM bindings.

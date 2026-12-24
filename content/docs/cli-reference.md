@@ -45,11 +45,12 @@ erboard review [OPTIONS] <repository>
 | **Vertex Options** | `--vertex-project` | GCP project ID | *None* | Google Cloud Project ID for Vertex AI (ADC authentication). |
 | | `--vertex-location` | Region slug | `global` | Vertex AI regional endpoint (e.g., `global`, `us-central1`, `eu`). |
 | **Model** | `--model` | String | *Provider default* | Override the default LLM model name. |
+| **Thinking Level** | `--thinking-level` | `minimal`, `low`, `medium`, `high`, `xhigh` | *Model default* (or `ERB_GEMINI_THINKING_LEVEL`) | Controls Gemini and Vertex AI reasoning depth (`types.ThinkingConfig`). Overrides `ERB_GEMINI_THINKING_LEVEL`. Emits a `stderr` warning and continues normally when passed with `--openrouter` or `--ollama`. Displays `Model: <model> (thinking: <level>)` in the run header when set. |
 | **Serve Dashboard** | `--serve`, `--open` / `--no-serve`, `--no-open` | *Flag* | *Interactive TTY* | Serve the HTML dashboard locally via HTTP and open in the default browser. |
 | **Refresh UI** | `--refresh-ui` | *Flag* | `False` | Overwrite dashboard UI assets (`report.html`, `style.css`, `main.js`, `docs.json`) with latest packaged versions. |
 | **Fresh Start** | `--fresh` | *Flag* | `False` | Discard any saved checkpoint and start a fresh review from scratch. |
 | **Fail Fast** | `--fail-fast` | *Flag* | `False` | Abort immediately if any specialist agent fails. |
-| **Debug** | `--debug` | *Flag* | `False` | Emit diagnostics (provider latency, retries, Ollama thinking trace) to `stderr` **and** upgrade the active `.jsonl` disk log to `DEBUG`. |
+| **Debug** | `--debug` | *Flag* | `False` | Emit diagnostics (provider latency, retries, Gemini/Vertex AI thinking-level traces, Ollama thinking trace) to `stderr` **and** upgrade the active `.jsonl` disk log to `DEBUG`. |
 | **Skip Confirmation** | `-y`, `--yes`, `--no-confirmation` | *Flag* | `False` | Skip interactive data privacy confirmation prompt before sending code (also honors `ERB_NO_CONFIRMATION=1`). |
 | **Trust Repo Env** | `--trust-repo-env` | *Flag* | `False` | Opt in to loading allowlisted review-tuning overrides from `<repo>/.erboard/.env` or `<repo>/.env` (API keys, base URLs, `ERB_CHROME_BINARY`, `ERB_HOME`, `ERB_NO_CONFIRMATION`, and non-allowlisted vars are always blocked). |
 | **Trust Repo Config** | `--trust-repo-config` | *Flag* | `False` | Opt in to loading `<repo>/.erboard/agent_config.json` for `--profile auto` (ignored by default for untrusted repos; emits a `stderr` warning if security agents are excluded). |
@@ -77,7 +78,9 @@ erboard dashboard [OPTIONS] [repository_or_project]
 
 ## Terminal Autocomplete (`<Space>` & `<Tab>`)
 
-ERBoard ships with zero-latency shell autocomplete for `bash`, `zsh`, `fish`, and `powershell` (PowerShell 5.1 & `pwsh` 7+), ordered by practical relevance and backed by locally cached model catalogs in `~/.erboard/completions/`:
+ERBoard ships with fast, cache-backed shell autocomplete for `bash`, `zsh`, `fish`, and `powershell` (PowerShell 5.1 & `pwsh` 7+), ordered by practical relevance and backed by locally cached model catalogs in `~/.erboard/completions/`.
+
+`--thinking-level` autocompletes dynamically in all four shells, filtering allowed levels for the selected `--model` using `~/.erboard/completions/gemini_thinking_levels.json` (refreshed automatically from Google AI Studio's `thinking.md` during `erboard models --refresh` for Gemini/Vertex AI, with a built-in offline fallback):
 
 ```bash
 # Auto-detect shell and install completions
@@ -157,9 +160,23 @@ Priorities are calculated deterministically from **Severity** and **Confidence**
 - **`2`**: Invalid CLI options or configuration failure (exits before any LLM network call).
 - **`130`**: Cancelled by user (`SIGINT` / `Ctrl+C`).
 
+### Offline Pre-Flight Validation & Error Panels
+
+`erboard review` validates all locally verifiable options in a single 100% offline pass (zero network calls) **before** showing the interactive Data Privacy confirmation prompt:
+
+- Repository path existence and directory check
+- OpenRouter `--zdr` compatibility (rejects `:free` models and non-OpenRouter providers)
+- `--profile` values and `--skip` agent names (protecting `repository-analyst` from being skipped)
+- `--thinking-level` values and local per-model compatibility (rejecting unsupported levels or legacy `gemini-2.5-*` models before calling the API)
+- `--agent-config` file existence and JSON/schema parsing
+- Non-interactive missing provider credentials (preserving interactive TTY `erboard setup` / API-key prompts)
+
+Validation is completely silent on the happy path (no banner or spinner). On parse-time typos—unknown flags, unknown subcommands, invalid choices, or missing arguments—ERBoard renders a single `stderr`-only Rich error panel (exit code `2`, keeping `--format json` `stdout` pure) with `Did you mean:` fuzzy suggestions and a copy-pasteable reconstructed `Suggested command:` that automatically redacts sensitive argument values (`--api-key`, `-k`, `--token`, `--password`, `--secret`) to `<REDACTED>`.
+
 ## Progress, Checkpoints & Cancellation
 
-- **Live Progress**: Displays stage-by-stage Rich terminal progress to `stderr` (keeping `stdout` pure for JSON piping).
+- **Live Progress**: Displays stage-by-stage Rich terminal progress to `stderr` (keeping `stdout` pure for JSON piping). Interactive terminal runs show a transient startup spinner after privacy confirmation (suppressed in `--format json` and non-TTY runs), actual repository scan timing, and live elapsed timers (`(12s)`, `(1m 04s)`) on active specialist agents, retry countdowns, and synthesis spinners.
+- **Privacy-Safe Auth Output**: Terminal `Auth:` lines, the Vertex AI privacy notice, and fatal error `Using:` lines automatically omit raw GCP project IDs and masked API key fragments—showing only the configuration source (e.g., `~/.erboard/.env` or env/CLI override).
 - **Automatic Resume**: Reviews persist incremental checkpoints after each completed agent. Re-running resumes automatically from where you stopped; pass `--fresh` to discard saved state and start over.
 - **Clean `Ctrl+C` Cancellation**: Pressing `Ctrl+C` restores the terminal, preserves completed checkpoint work, exits cleanly with code `130`, and never writes corrupt partial JSON.
 

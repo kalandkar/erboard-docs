@@ -19,7 +19,7 @@ ERBoard separates review execution into two distinct pipelines designed for oppo
 | **Repository Ingestion** | High-signal slices of **12–24 targeted files** per discipline | **100% repository context dump** (`context.md`), chunked at `<= 120k` tokens |
 | **Token Efficiency** | Narrow discipline slices avoid context explosion | All 18 dimensions evaluated in **1 pass (`1x` cost vs `18x`)** |
 | **CI/CD Quality Gate** | Enforces `--fail-on` with deterministic exit codes (`0` / `1`) | Gate bypassed (always exits `0` on completion) |
-| **Offline Dashboard** | `report.html` (triage, consensus badges, delta diffs) | `hiring-signals-report.html` (KPI scorecard, 3 stakeholder lenses, dossier export) |
+| **Offline Dashboard** | `report.html` (triage, consensus badges, delta diffs) | `hiring-signals-report.html` (KPI scorecard, 3 stakeholder lenses, chunk telemetry, 2-option PDF dossier export) |
 
 ## Where to Start
 

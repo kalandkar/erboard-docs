@@ -29,6 +29,7 @@ Bug counts alone do not tell a hiring panel whether a candidate writes maintaina
 ## Are ERBoard's reviews deterministic—and does it replace linters or humans?
 
 - **Deterministic envelope, probabilistic reasoning**: LLM prose is inherently probabilistic. What *is* deterministic in ERBoard is everything around the model: static repository/archetype detection, `ev-...` evidence registration, schema/category validation, `Severity x Confidence` priority math, and `--fail-on` CI exit codes.
+- **Resilient checkpoints & rate-limit retries**: Checkpoints use atomic validation before hydrating evidence and exact resolved repository-path matching (preventing collisions between identically named folders). Rate-limit retries walk wrapped exception chains (`__cause__` / `__context__`) to accurately detect HTTP `429` limits and honor provider `Retry-After` delays.
 - **Complements linters and humans**: Keep fast static tools (Ruff, ESLint, TypeScript, Semgrep) for syntax and AST rules. Use ERBoard for cross-file architectural, reliability, security, and craft review—with humans owning triage and merge decisions.
 
 ## Does ERBoard send private code or secrets to third-party servers?

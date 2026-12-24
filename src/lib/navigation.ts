@@ -36,12 +36,12 @@ export const DOCS_NAV: NavGroup[] = [
       {
         title: "CLI Reference & Gates",
         slug: "cli-reference",
-        description: "Commands, erboard logs, review flags, PowerShell/shell autocomplete, priorities, exit codes.",
+        description: "Commands, erboard logs, review flags, --thinking-level, offline pre-flight validation, autocomplete, priorities, exit codes.",
       },
       {
         title: "Providers, Models & Privacy",
         slug: "providers-and-models",
-        description: "Gemini, Vertex AI, OpenRouter (--zdr), Ollama, and model selection.",
+        description: "Gemini, Vertex AI, OpenRouter (--zdr), Ollama, --thinking-level, model selection, and privacy controls.",
       },
       {
         title: "Vertex AI ZDR Guide",
@@ -71,7 +71,7 @@ export const DOCS_NAV: NavGroup[] = [
       {
         title: "HTML Dashboards",
         slug: "dashboards",
-        description: "Offline HTML5 reports, clean routes, --lan QR sharing, triage, PDF export, --refresh-ui.",
+        description: "Offline HTML5 reports, --lan QR sharing, triage, chunk telemetry, 2-option PDF export, and --refresh-ui.",
       },
       {
         title: "CI/CD Integration",

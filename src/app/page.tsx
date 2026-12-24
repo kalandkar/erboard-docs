@@ -60,7 +60,7 @@ const PILLARS = [
   {
     icon: Lock,
     title: "Offline & Privacy-First",
-    body: ".gitignore-aware secret exclusion, inline secret redaction (<REDACTED_SECRET:...>), interactive consent notices, local Ollama, Vertex AI ZDR, and zero-CDN dashboards.",
+    body: "Secret exclusion, inline redaction, redacted CLI auth output, interactive consent, local Ollama, ZDR, and zero-CDN dashboards.",
     href: "/docs/providers-and-models/",
   },
   {
@@ -72,7 +72,7 @@ const PILLARS = [
   {
     icon: Sparkles,
     title: "Offline HTML5 Dashboards",
-    body: "Interactive findings triage, delta diffs, --lan read-only standup sharing with terminal QR codes, AI fix prompts, hiring dossiers, and PDF export.",
+    body: "Interactive triage, delta diffs, --lan read-only QR sharing, AI fix prompts, per-agent/per-chunk telemetry, and 2-option PDF export.",
     href: "/docs/dashboards/",
   },
 ];

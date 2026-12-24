@@ -54,6 +54,9 @@ erboard review . --profile security --fail-on high
 
 # Combine multiple profiles or skip individual agents
 erboard review . --profile architecture,security,caching --skip devops
+
+# Tune reasoning depth on Gemini or Vertex AI
+erboard review . --vertex-ai --model gemini-3.5-flash-lite --thinking-level medium
 ```
 
 ## 4. Run a Full-Repository Hiring Signals Assessment

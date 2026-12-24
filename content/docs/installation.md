@@ -77,7 +77,7 @@ Try ERBoard with nothing installed permanently. `uv` downloads the PyPI package 
 uvx --python 3.13 erboard review .
 
 # Pin a specific release version
-uvx --python 3.13 erboard==0.1.0 review .
+uvx --python 3.13 erboard==0.2.0 review .
 
 # Run unreleased main branch directly from GitHub
 uvx --python 3.13 --from git+https://github.com/kalandkar/erboard.git erboard review .
@@ -104,6 +104,16 @@ erboard version
 erboard doctor
 ```
 
+## Upgrading ERBoard
+
+```bash
+# Upgrade via uv tool (or pipx upgrade erboard)
+uv tool upgrade erboard
+
+# Refresh saved offline dashboards to the latest UI assets (0 tokens)
+erboard dashboard --all --refresh-ui --no-serve
+```
+
 ## Uninstallation
 
 > [!CAUTION]
@@ -119,6 +129,8 @@ curl -fsSL https://raw.githubusercontent.com/kalandkar/erboard/main/uninstall.sh
 uv tool uninstall erboard
 # or: pipx uninstall erboard
 ```
+
+Both `install.sh` and `uninstall.sh` treat `ERB_HOME` consistently as the parent directory (`$ERB_HOME/.erboard`), reject unknown CLI flags with exit code `2`, and enforce strict path and symlink safety guards before `--purge` deletes data.
 
 ### Native Windows (PowerShell)
 

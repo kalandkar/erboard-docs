@@ -71,9 +71,9 @@ Stored under `~/.erboard/reports/<project-name>/`, separate from defect review f
 
 | Artifact | File Name | Description |
 | :--- | :--- | :--- |
-| **JSON Report** | `<project>_hiring-signals_report_<ddmmyyyy_hhmmss>.json` | Structured JSON containing summaries, stakeholder lenses, and categorized signals. |
+| **JSON Report** | `<project>_hiring-signals_report_<ddmmyyyy_hhmmss>.json` | Structured JSON containing summaries, stakeholder lenses, categorized signals, per-chunk execution telemetry (`chunk_executions`), and reconciled actual token totals (`total_usage`). |
 | **Stakeholder UI** | `hiring-signals-report.html` | 100% offline executive dashboard (zero CDN). |
 | **UI Assets** | `portfolio.js`, `portfolio.css` | Client-side search, cross-run synthesis, dark/light themes, and print rules. |
 | **Manifest** | `hiring-signals_manifest.json` | Chronological index of historical hiring-signals runs (newest first). |
 
-See [HTML Dashboards & Reports](/docs/dashboards/) for viewing, consolidated multi-run mode, Markdown dossier copy, and PDF export.
+See [HTML Dashboards & Reports](/docs/dashboards/) for viewing, the collapsible **Chunk Execution & Token Telemetry** table, consolidated multi-run mode, Markdown copy, and **2-option PDF dossier export**.

@@ -10,8 +10,8 @@ ERBoard supports four provider layers out of the box—covering fast cloud defau
 
 | Provider | CLI Selection | Default Model | Required Auth | Optional Environment Variables |
 | :--- | :--- | :--- | :--- | :--- |
-| **Google Gemini** | `--gemini` *(default)* | `gemini-3.5-flash-lite` | `ERB_GEMINI_API_KEY` | `ERB_GEMINI_MODEL`, `ERB_LLM_MODEL` |
-| **Google Cloud Vertex AI** | `--vertex-ai`, `--vertex` | `gemini-3.5-flash-lite` | ADC / IAM or `ERB_VERTEX_API_KEY` | `ERB_VERTEX_PROJECT`, `ERB_VERTEX_LOCATION`, `~/.erboard/vertex_locations.json` |
+| **Google Gemini** | `--gemini` *(default)* | `gemini-3.5-flash-lite` | `ERB_GEMINI_API_KEY` | `ERB_GEMINI_MODEL`, `ERB_LLM_MODEL`, `ERB_GEMINI_THINKING_LEVEL` |
+| **Google Cloud Vertex AI** | `--vertex-ai`, `--vertex` | `gemini-3.5-flash-lite` | ADC / IAM or `ERB_VERTEX_API_KEY` | `ERB_VERTEX_PROJECT`, `ERB_VERTEX_LOCATION`, `ERB_GEMINI_THINKING_LEVEL`, `~/.erboard/vertex_locations.json` |
 | **OpenRouter** | `--openrouter` | `cohere/north-mini-code:free` | `ERB_OPENROUTER_API_KEY` | `ERB_OPENROUTER_MODEL`, `ERB_OPENROUTER_BASE_URL`, `ERB_OPENROUTER_ZDR` |
 | **Ollama** | `--ollama` | `qwen3.5:9b` (local), `gemma4:31b-cloud` (cloud) | None (local) or `ollama signin` (cloud) | `ERB_OLLAMA_MODEL`, `ERB_OLLAMA_BASE_URL`, `ERB_OLLAMA_REASONING_EFFORT` |
 
@@ -79,6 +79,23 @@ ERB_VERTEX_API_KEY="AQ..." erboard review . --vertex-ai
 > [!IMPORTANT]
 > **Vertex AI Dual Auth Modes Are Mutually Exclusive:** Mode A (GCP project ID + ADC/IAM) sets `api_key=None`; Mode B (`ERB_VERTEX_API_KEY`) must be used without a project ID. Passing both raises a configuration conflict.
 
+> [!NOTE]
+> **Catalog Discovery & Error Diagnostics:** `erboard models --refresh --vertex-ai` queries the global endpoint (`aiplatform.googleapis.com`) by default (respecting `ERB_VERTEX_LOCATION` for regional endpoints) and attaches the `x-goog-user-project` quota project header resolved from `ERB_VERTEX_PROJECT`, `GOOGLE_CLOUD_PROJECT`, or ADC. Billing- or region-eligibility `403` responses are classified separately from missing IAM role errors and fail fast with actionable alternative model / `--gemini` guidance.
+
+### Controlling Reasoning Depth (`--thinking-level`)
+
+On Google Gemini and Vertex AI, `--thinking-level` (or `ERB_GEMINI_THINKING_LEVEL`) controls model reasoning depth via `types.ThinkingConfig`:
+
+```bash
+# Override thinking depth on Gemini or Vertex AI (e.g. gemini-3.5-flash-lite defaults to minimal)
+erboard review . --vertex-ai --model gemini-3.5-flash-lite --thinking-level medium
+
+# Or set a persistent default via environment variable
+export ERB_GEMINI_THINKING_LEVEL=medium
+```
+
+Accepted values are `minimal`, `low`, `medium`, `high`, and `xhigh`. Supported levels vary by model and are validated locally in offline pre-flight against `~/.erboard/completions/gemini_thinking_levels.json` (updated automatically during `erboard models --refresh`, with a built-in fallback). Legacy Gemini 2.5 and earlier models do not support `thinking_level` on `generateContent` and are blocked before calling the API.
+
 ### 3. OpenRouter (`--openrouter`)
 
 ```bash
@@ -115,7 +132,8 @@ ERB_OLLAMA_BASE_URL="http://192.168.1.100:11434" erboard review . --ollama --mod
 ```bash
 # CI/CD Quality Gate (exit 1 on HIGH or CRITICAL findings)
 erboard review . --vertex-ai --vertex-project "$GOOGLE_CLOUD_PROJECT" \
-  --fail-on high --format json -o erboard-report.json --no-confirmation
+  --thinking-level medium --fail-on high --format json \
+  -o erboard-report.json --no-confirmation
 
 # Interactive HTML Report Dashboard
 erboard review . --gemini --serve
@@ -138,6 +156,7 @@ erboard review ./candidate-submission --ollama --model "qwen3.5:9b" \
 - **Deterministic Inline Secret Redaction**: Hardcoded secrets (API keys, private key blocks, JWTs, Bearer tokens, URI passwords, sensitive literal assignments) are automatically scrubbed locally to `<REDACTED_SECRET:<type>>` (preserving exact 1-based line numbers) before any prompt leaves your machine or hits `context.md` / checkpoints / reports.
 - **Untrusted Repository Isolation**: Target-repository `.env` and `.erboard/agent_config.json` files are ignored by default unless explicitly opted in via `--trust-repo-env` / `--trust-repo-config`, and repository `.env` files are filtered through a strict non-privileged allowlist (never allowing API keys, base URLs, `ERB_CHROME_BINARY`, `ERB_HOME`, or `ERB_NO_CONFIRMATION`).
 - **Interactive Confirmation Gate**: Interactive terminal runs display where repository context will be sent and require explicit confirmation before making LLM calls. Pass `-y` / `--no-confirmation` (or set `ERB_NO_CONFIRMATION=1`) in headless CI/CD pipelines.
+- **Redacted CLI Auth & Error Output**: CLI `Auth:` lines, Vertex AI privacy notices, and fatal error panels omit raw GCP project IDs and masked API key fragments by default—showing only the configuration source to reduce accidental leakage in terminal recordings, CI logs, and screenshots.
 - **Client-Side Routing Controls**: Local Ollama keeps all inference on your machine; `--vertex-ai` routes to your configured GCP project and region (Mode A uses ADC/IAM without an API key); `--openrouter --zdr` sends `provider.zdr: true` and blocks `:free` models before any wire request.
 
 ### Provider Modes & Authoritative Terms
@@ -162,3 +181,5 @@ To share a read-only report over Wi-Fi/LAN in standups (with an automatic termin
 ```bash
 erboard dashboard . --lan
 ```
+
+Local POST endpoints (`/api/triage`, `/api/export-pdf`) enforce loopback CSRF checks (`Origin`/`Referer`/`Sec-Fetch-Site`), `application/json` `Content-Type`, and strict payload size caps in addition to the localhost-only write guards when `--lan` is active.
